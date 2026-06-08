@@ -1,0 +1,49 @@
+name: "CodeQL Advanced Security Scan"
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  pull_request:
+    branches: [ "main", "master" ]
+  schedule:
+    # Scans automatically every Monday at 00:00 UTC
+    - cron: '0 0 * * 1'
+
+jobs:
+  analyze:
+    name: Analyze Code
+    runs-on: ${{ (matrix.language == 'swift' && 'macos-latest') || 'ubuntu-latest' }}
+    permissions:
+      # Required to post security alerts to your repository's Security tab
+      security-events: write
+      actions: read
+      contents: read
+
+    strategy:
+      fail-fast: false
+      matrix:
+        # CodeQL supports: 'c-cpp', 'csharp', 'go', 'java-kotlin', 'javascript-typescript', 'python', 'ruby', 'swift'
+        # List only the languages used in your repository below:
+        language: [ 'javascript-typescript', 'java']
+
+    steps:
+    - name: Checkout Repository
+      uses: actions/checkout@v4
+
+    # Initializes the CodeQL tools and configures the languages to analyze
+    - name: Initialize CodeQL
+      uses: github/codeql-action/init@v3
+      with:
+        languages: ${{ matrix.language }}
+        # Options: 'default' (fastest), or 'security-extended' / 'diagnostic' for deeper scans
+        queries: security-extended
+
+    # Autobuild attempts to compile compiled languages (Java, C#, C++, Go) automatically.
+    # If your project requires complex, custom build steps, replace this step with your own build commands.
+    - name: Autobuild
+      uses: github/codeql-action/autobuild@v3
+
+    - name: Perform CodeQL Analysis
+      uses: github/codeql-action/analyze@v3
+      with:
+        category: "/language:${{matrix.language}}"
